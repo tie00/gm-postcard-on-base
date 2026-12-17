@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GM Postcard on Base — Daily GM Wall</title>
+<meta name="description" content="Say GM on Base once a day, build your streak, and send postcards to people on X.">
+<style>
+  :root{
+    --base:#0052FF; --base-light:#4D8DFF; --base-glow:rgba(0,82,255,.55);
+    --ink:#040B24; --ink2:#071233; --card:rgba(13,27,72,.55);
+    --line:rgba(120,165,255,.22); --text:#F2F6FF; --muted:#9DB4E8;
+    --flame:#FF8A00; --good:#2EE6A8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--ink); color:var(--text); min-height:100vh; overflow-x:hidden;
+  }
+  /* ---------- animated background ---------- */
+  .bg{position:fixed;inset:0;z-index:-2;background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(0,82,255,.5), transparent 60%),
+    radial-gradient(900px 700px at -10% 90%, rgba(0,82,255,.35), transparent 60%),
+    linear-gradient(180deg,#050E2E 0%, #040B24 55%, #02061A 100%);}
+  .bg::after{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(120,165,255,.07) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(120,165,255,.07) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 75%);}
+  .orb{position:fixed;border-radius:50%;filter:blur(70px);z-index:-1;opacity:.55;pointer-events:none}
+  .orb.a{width:480px;height:480px;background:#0052FF;top:-160px;right:-120px;animation:drift 14s ease-in-out infinite alternate}
+  .orb.b{width:380px;height:380px;background:#00B4FF;bottom:-140px;left:-100px;animation:drift 18s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-70px,60px) scale(1.15)}}
+  #particles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 70px}
+  /* ---------- nav ---------- */
+  nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+  .logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:.02em}
+  .logo .mark{width:38px;height:38px;border-radius:50%;background:var(--base);
+    box-shadow:0 0 24px var(--base-glow);position:relative;flex:none}
+  .logo .mark::after{content:"";position:absolute;left:0;right:0;top:50%;height:7px;
+    transform:translateY(-50%);background:var(--ink)}
+  .logo small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}
+  .btn{border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:999px;
+    padding:12px 22px;background:var(--base);color:#fff;font-size:15px;
+    box-shadow:0 8px 28px var(--base-glow);transition:transform .15s,box-shadow .15s,background .15s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px var(--base-glow)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .btn.ghost{background:rgba(0,82,255,.14);border:1px solid var(--line);box-shadow:none;color:var(--text)}
+
+  /* ---------- hero ---------- */
+  .hero{text-align:center;padding:44px 0 10px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(0,82,255,.12);color:#BFD4FF;
+    font-size:13px;font-weight:600;letter-spacing:.06em}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-size:clamp(64px,13vw,148px);line-height:.95;font-weight:900;letter-spacing:-.02em;margin:22px 0 6px}
+  h1 .gm{background:linear-gradient(92deg,#fff 10%,var(--base-light) 55%,var(--base) 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 34px rgba(0,82,255,.45))}
+  .hero p.sub{font-size:clamp(16px,2.6vw,21px);color:var(--muted);max-width:620px;margin:14px auto 0;line-height:1.55}
+  .hero p.sub b{color:var(--text)}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:42px 0 22px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:22px 16px;text-align:center;backdrop-filter:blur(14px)}
+  .stat .num{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.01em}
+  .stat .lbl{margin-top:4px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+  /* ---------- main card ---------- */
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:26px;
+    padding:30px;backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+  .card h2{font-size:22px;font-weight:800;margin-bottom:6px}
+  .card .hint{color:var(--muted);font-size:14px;line-height:1.55}
+
+  .streak-row{display:flex;align-items:center;gap:18px;margin:22px 0}
+  .flame{font-size:58px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,138,0,.65));animation:flicker 1.6s ease-in-out infinite}
+  @keyframes flicker{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08) rotate(2deg)}}
+  .streak-num{font-size:52px;font-weight:900;line-height:1}
+  .streak-lbl{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+  .week{display:flex;gap:8px;margin-left:auto}
+  .week span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;
+    border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03)}
+  .week span.on{background:var(--base);border-color:var(--base);color:#fff;box-shadow:0 0 16px var(--base-glow)}
+
+  .msg-row{display:flex;gap:10px;margin-top:8px}
+  .msg-row input{flex:1;min-width:0;background:rgba(2,8,32,.65);border:1px solid var(--line);
+    border-radius:16px;padding:16px 18px;color:var(--text);font:inherit;font-size:16px;outline:none;transition:border .15s,box-shadow .15s}
+  .msg-row input:focus{border-color:var(--base-light);box-shadow:0 0 0 4px rgba(0,82,255,.25)}
+  .msg-row input::placeholder{color:#5F76B4}
+  .gm-btn{width:100%;margin-top:14px;padding:20px;font-size:22px;font-weight:900;letter-spacing:.04em;border-radius:18px;
+    background:linear-gradient(92deg,var(--base),#2E7CFF);position:relative;overflow:hidden}
+  .gm-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+    transform:translateX(-120%);animation:shine 3.2s ease-in-out infinite}
+  @keyframes shine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+  .status{min-height:22px;margin-top:14px;font-size:14px;color:var(--muted);text-align:center;line-height:1.5}
+  .status.ok{color:var(--good)} .status.err{color:#FF7A7A}
+  .countdown{text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+  .countdown b{color:#BFD4FF;font-variant-numeric:tabular-nums}
+
+  /* ---------- wall ---------- */
+  .wall-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--good)}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);animation:pulse 1.8s infinite}
+  .entry{display:flex;gap:14px;padding:15px 4px;border-bottom:1px solid rgba(120,165,255,.13);animation:slideIn .45s ease both}
+  .entry:last-child{border-bottom:0}
+  @keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .avatar{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;
+    font-weight:900;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--base),#00B4FF)}
+  .entry .who{font-weight:700;font-size:14px}
+  .entry .who .addr{color:var(--muted);font-weight:600}
+  .entry .msg{color:#D7E4FF;font-size:15px;line-height:1.45;margin-top:2px;word-break:break-word}
+  .entry .meta{margin-left:auto;text-align:right;flex:none}
+  .entry .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;
+    background:rgba(255,138,0,.16);color:#FFB35C;border:1px solid rgba(255,138,0,.35)}
+  .entry .when{display:block;margin-top:5px;font-size:12px;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:34px 0;font-size:15px}
+
+  .top{margin-top:22px}
+  .top ol{list-style:none;margin-top:12px}
+  .top li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(120,165,255,.13);font-size:15px}
+  .top li:last-child{border-bottom:0}
+  .rank{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:14px;
+    background:rgba(0,82,255,.18);border:1px solid var(--line);flex:none}
+  .top li:first-child .rank{background:linear-gradient(135deg,#FFB300,#FF8A00);color:#231300;border:0}
+  .top .days{margin-left:auto;font-weight:800;color:#FFB35C}
+
+  .send-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;margin-top:22px}
+  .field{margin-top:14px}
+  .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+  .field input{width:100%;background:rgba(2,8,32,.65);border:1px solid var(--line);border-radius:16px;
+    padding:15px 18px;color:var(--text);font:inherit;font-size:16px;outline:none;transition:border .15s,box-shadow .15s}
+  .field input:focus{border-color:var(--base-light);box-shadow:0 0 0 4px rgba(0,82,255,.25)}
+  .field input::placeholder{color:#5F76B4}
+  .share-row{display:none;gap:10px;margin-top:14px}
+  .share-row.show{display:flex}
+  .share-row .btn{flex:1;padding:15px 10px;font-size:15px}
+  #cardPreview{display:none;width:100%;border-radius:18px;border:1px solid var(--line);margin-top:16px}
+  #cardPreview.show{display:block}
+  .lookup-result{margin-top:14px;text-align:center;font-size:16px;color:#D7E4FF;min-height:24px;line-height:1.6}
+  .lookup-result b{color:#FFB35C;font-size:20px}
+  @media(max-width:860px){.send-grid{grid-template-columns:1fr}.share-row{flex-direction:column}}
+
+  footer{text-align:center;color:#5F76B4;font-size:13px;margin-top:54px;line-height:1.7}
+  footer a{color:#8FB0FF;text-decoration:none}
+  .demo-tag{display:none;margin:18px auto 0;width:fit-content;padding:6px 14px;border-radius:999px;
+    background:rgba(255,179,0,.14);border:1px solid rgba(255,179,0,.4);color:#FFCF6B;font-size:12.5px;font-weight:700}
+  body.demo .demo-tag{display:block}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(3,1fr);gap:10px}
+    .card{padding:24px 20px}
+    .week{display:none}
+    .msg-row{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="orb a"></div><div class="orb b"></div>
+<canvas id="particles"></canvas>
+<canvas id="confetti"></canvas>
+
+<div class="wrap">
+  <nav>
+    <div class="logo"><div class="mark"></div><div>GM Postcard<small>on Base · Daily GM Wall</small></div></div>
+    <button class="btn" id="connectBtn">Connect Wallet</button>
+  </nav>
+
+  <header class="hero">
+    <span class="pill"><span class="dot"></span> LIVE ON BASE</span>
+    <h1><span class="gm">GM</span> BASE</h1>
+    <p class="sub">Say <b>GM</b> onchain once a day, build your <b>streak</b> 🔥 — and send a <b>postcard</b> to someone on X you want to connect with. 📮</p>
+    <div class="demo-tag">👀 Demo preview — sample data. Connect a wallet after deployment to go live.</div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="num" id="statTotal">—</div><div class="lbl">Total GMs</div></div>
+    <div class="stat"><div class="num" id="statUsers">—</div><div class="lbl">GMers</div></div>
+    <div class="stat"><div class="num" id="statToday">—</div><div class="lbl">On the wall</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Your daily GM ☀️</h2>
+      <p class="hint">One GM per wallet per day (UTC). It's free — you only pay a tiny Base gas fee.</p>
+
+      <div class="streak-row">
+        <div class="flame">🔥</div>
+        <div>
+          <div class="streak-num" id="myStreak">0</div>
+          <div class="streak-lbl">Day streak</div>
+        </div>
+        <div class="week" id="weekDots"></div>
+      </div>
+
+      <div class="msg-row">
+        <input id="msgInput" maxlength="140" placeholder="Write your GM message… (optional)">
+      </div>
+      <button class="btn gm-btn" id="gmBtn">☀️ SAY GM</button>
+      <div class="status" id="status">Connect your wallet to say GM on Base.</div>
+      <div class="countdown">Next GM day starts in <b id="countdown">--:--:--</b> (UTC)</div>
+    </section>
+
+    <div>
+      <section class="card">
+        <div class="wall-head">
+          <h2 style="margin:0">The Wall 🧱</h2>
+          <span class="live"><i></i>LIVE</span>
+        </div>
+        <div id="wall"><div class="empty">Loading GMs…</div></div>
+      </section>
+
+      <section class="card top">
+        <h2>Top streaks 🏆</h2>
+        <ol id="topList"><li style="color:var(--muted)">No streaks yet — be the first.</li></ol>
+      </section>
+    </div>
+  </div>
+
+  <section class="send-grid">
+    <div class="card">
+      <h2>Send a postcard 📮</h2>
+      <p class="hint">Want to connect with someone on X? Send them a GM postcard onchain — then share it and tag them so they come claim it! 💙</p>
+      <div class="field">
+        <label for="handleInput">Their X handle</label>
+        <input id="handleInput" maxlength="16" placeholder="@someone" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="gmToMsg">Message</label>
+        <input id="gmToMsg" maxlength="140" placeholder="gm! love what you're building on Base 💙">
+      </div>
+      <button class="btn gm-btn" id="gmToBtn">📮 SEND POSTCARD ONCHAIN</button>
+      <div class="status" id="gmToStatus">One postcard per person per day. Free — just Base gas.</div>
+      <img id="cardPreview" alt="Your GM card">
+      <div class="share-row" id="shareRow">
+        <button class="btn" id="postXBtn">𝕏 Post on X</button>
+        <button class="btn ghost" id="downloadCardBtn">⬇️ Download postcard</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Check your mailbox 📬</h2>
+      <p class="hint">How many GM postcards are waiting for an X handle? Maybe someone's trying to get your attention… 👀</p>
+      <div class="field">
+        <label for="lookupInput">X handle</label>
+        <input id="lookupInput" maxlength="16" placeholder="@yourhandle" autocomplete="off" spellcheck="false">
+      </div>
+      <button class="btn gm-btn" id="lookupBtn">📬 CHECK MAILBOX</button>
+      <div class="lookup-result" id="lookupResult"></div>
+    </div>
+  </section>
+
+  <footer>
+    Built on <a href="https://base.org" target="_blank" rel="noopener">Base</a> · Contract: <span id="contractLink">not deployed yet</span><br>
+    GM every day. Send a postcard. Don't break the chain. 🔵📮
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   CONFIG — deployed contract address hardcoded below.
+   ============================================================ */
+const CONTRACT_ADDRESS = "0x3307dB2a3a14908512E9813562b4CfAaD4BdbA2a"; // deployed on Base mainnet 2026-12-17
+const BASE_CHAIN_ID_HEX = "0x2105"; // 8453
+const BASE_RPC = "https://base-rpc.publicnode.com";
+const APP_LINK = "https://tie00.github.io/gm-postcard-on-base/";
+
+const ABI = [
+  "function gm(string message) external",
+  "function totalGMs() view returns (uint256)",
+  "function totalUsers() view returns (uint256)",
+  "function wallCount() view returns (uint256)",
+  "function getRecent(uint256 count) view returns (tuple(address user,string message,uint256 streak,uint256 timestamp)[])",
+  "function userStats(address user) view returns (uint256 lastDay,uint256 currentStreak,uint256 best,uint256 total,bool canGmToday)",
+  "function gmTo(string xHandle,string message) external",
+  "function gmsReceivedFor(string xHandle) view returns (uint256)",
+  "function totalGmsToPeople() view returns (uint256)",
+  "event Gm(address indexed user,string message,uint256 streak,uint256 timestamp)",
+  "event GmTo(address indexed from,string xHandle,string message,uint256 timestamp)"
+];
+
+const $ = (id) => document.getElementById(id);
+const isDeployed = /^0x[0-9a-fA-F]{40}$/.test(CONTRACT_ADDRESS) &&
+  CONTRACT_ADDRESS !== "0x0000000000000000000000000000000000000000";
+let provider = null, signer = null, contract = null, myAddress = null;
+
+/* ---------------- demo data ---------------- */
+const now = Math.floor(Date.now() / 1000);
+const demoEntries = [
+  { user: "0x7a3F9c2E1b4D5a6F8e9C0d1B2a3F4e5D6c7B8a9F", message: "gm base fam, day 21 let's gooo 🔵", streak: 21, timestamp: now - 240 },
+  { user: "0x1B2c3D4e5F6a7B8c9D0e1F2a3B4c5D6e7F8a9B0c", message: "coffee first, then GM. always.", streak: 14, timestamp: now - 1500 },
+  { user: "0x9F8e7D6c5B4a39281706F5e4D3c2B1a098765432", message: "gm from Tehran ☀️ streak alive!", streak: 9, timestamp: now - 3600 },
+  { user: "0x5A4b3C2d1E0f9A8b7C6d5E4f3A2b1C0d9E8f7A6b", message: "never missed a day since I found this wall", streak: 32, timestamp: now - 7200 },
+  { user: "0x3C2b1A09F8e7D6c5B4a39281706F5e4D3c2B1a09", message: "gm gm gm", streak: 3, timestamp: now - 10800 },
+  { user: "0x8D7c6B5a493827160F5e4D3c2B1a0987654321Fe", message: "building on base, one GM at a time 🔨", streak: 17, timestamp: now - 14400 },
+];
+let demoStreak = 6;
+
+/* ---------------- helpers ---------------- */
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function ago(ts) {
+  const s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+function setStatus(text, kind = "") {
+  const el = $("status");
+  el.textContent = text;
+  el.className = "status " + kind;
+}
+function renderWeek(streak) {
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  $("weekDots").innerHTML = days.map((d, i) =>
+    `<span class="${i < Math.min(streak, 7) ? "on" : ""}">${d}</span>`).join("");
+}
+function renderWall(entries) {
+  if (!entries.length) {
+    $("wall").innerHTML = `<div class="empty">No GMs yet. Be the first on the wall! ☀️</div>`;
+  } else {
+    $("wall").innerHTML = entries.map((e) => `
+      <div class="entry">
+        <div class="avatar">${esc(e.user.slice(2, 4).toUpperCase())}</div>
+        <div>
+          <div class="who">GM <span class="addr">${short(e.user)}</span></div>
+          <div class="msg">${esc(e.message || "gm ☀️")}</div>
+        </div>
+        <div class="meta">
+          <span class="badge">🔥 ${e.streak}</span>
+          <span class="when">${ago(Number(e.timestamp))}</span>
+        </div>
+      </div>`).join("");
+  }
+  // Top streaks derived from the wall (best streak per address shown).
+  const best = new Map();
+  for (const e of entries) {
+    const cur = best.get(e.user);
+    if (!cur || Number(e.streak) > cur) best.set(e.user, Number(e.streak));
+  }
+  const top = [...best.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("topList").innerHTML = top.length
+    ? top.map(([addr, s], i) =>
+        `<li><span class="rank">${i + 1}</span><span>${short(addr)}</span><span class="days">🔥 ${s} days</span></li>`).join("")
+    : `<li style="color:var(--muted)">No streaks yet — be the first.</li>`;
+}
+function countUp(el, target) {
+  const start = performance.now(), dur = 900;
+  const tick = (t) => {
+    const p = Math.min(1, (t - start) / dur);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+/* ---------------- countdown to UTC midnight ---------------- */
+setInterval(() => {
+  const d = new Date();
+  const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  let s = Math.floor((next - d.getTime()) / 1000);
+  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  $("countdown").textContent = `${h}:${m}:${sec}`;
+}, 1000);
+
+/* ---------------- background particles ---------------- */
+(() => {
+  const cv = $("particles"), ctx = cv.getContext("2d");
+  let W, H, dots = [];
+  const resize = () => {
+    W = cv.width = innerWidth; H = cv.height = innerHeight;
+    dots = Array.from({ length: Math.min(90, W / 14) }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 2 + .6, v: Math.random() * .35 + .08,
+      o: Math.random() * .5 + .15,
+    }));
+  };
+  resize(); addEventListener("resize", resize);
+  (function loop() {
+    ctx.clearRect(0, 0, W, H);
+    for (const d of dots) {
+      d.y -= d.v; if (d.y < -4) { d.y = H + 4; d.x = Math.random() * W; }
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7);
+      ctx.fillStyle = `rgba(120,180,255,${d.o})`; ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------------- confetti burst ---------------- */
+function confetti() {
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ["#0052FF", "#4D8DFF", "#00B4FF", "#ffffff", "#FFB35C"];
+  const parts = Array.from({ length: 140 }, () => ({
+    x: innerWidth / 2 + (Math.random() - .5) * 240, y: innerHeight * .55,
+    vx: (Math.random() - .5) * 13, vy: -(Math.random() * 11 + 6),
+    s: Math.random() * 8 + 4, r: Math.random() * Math.PI,
+    vr: (Math.random() - .5) * .3, c: colors[(Math.random() * colors.length) | 0],
+  }));
+  const t0 = performance.now();
+  (function loop(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.vy += .32; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .62);
+      ctx.restore();
+    }
+    if (t - t0 < 2200) requestAnimationFrame(loop);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+
+/* ---------------- chain logic ---------------- */
+async function loadChainData() {
+  const read = new ethers.Contract(CONTRACT_ADDRESS, ABI, new ethers.JsonRpcProvider(BASE_RPC));
+  const [total, users, wall] = await Promise.all([
+    read.totalGMs(), read.totalUsers(), read.getRecent(20),
+  ]);
+  countUp($("statTotal"), Number(total));
+  countUp($("statUsers"), Number(users));
+  countUp($("statToday"), wall.length);
+  renderWall(wall.map((e) => ({
+    user: e.user, message: e.message,
+    streak: Number(e.streak), timestamp: Number(e.timestamp),
+  })));
+  if (myAddress) await loadMyStats(read);
+}
+async function loadMyStats(readContract) {
+  const read = readContract ||
+    new ethers.Contract(CONTRACT_ADDRESS, ABI, new ethers.JsonRpcProvider(BASE_RPC));
+  const s = await read.userStats(myAddress);
+  $("myStreak").textContent = Number(s.currentStreak);
+  renderWeek(Number(s.currentStreak));
+  if (!s.canGmToday) {
+    $("gmBtn").disabled = true;
+    $("gmBtn").textContent = "✅ GM DONE — SEE YOU TOMORROW";
+    setStatus(`You already said GM today. Best streak: 🔥 ${s.best} · Total GMs: ${s.total}`, "ok");
+  } else {
+    $("gmBtn").disabled = false;
+    $("gmBtn").textContent = "☀️ SAY GM";
+    setStatus(s.total > 0n
+      ? `Welcome back! Best streak: 🔥 ${s.best} · Total GMs: ${s.total}`
+      : "First GM ever? Let's start your streak! 🔥");
+  }
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    setStatus("No wallet found. Install MetaMask or Coinbase Wallet, then refresh.", "err");
+    return;
+  }
+  if (typeof ethers === "undefined") {
+    setStatus("Could not load the ethers library. Check your connection and refresh.", "err");
+    return;
+  }
+  try {
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    // Switch to Base (add the chain if the wallet doesn't know it).
+    try {
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: BASE_CHAIN_ID_HEX }],
+      });
+    } catch (e) {
+      if (e.code === 4902) {
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: BASE_CHAIN_ID_HEX, chainName: "Base",
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+            rpcUrls: [BASE_RPC], blockExplorerUrls: ["https://basescan.org"],
+          }],
+        });
+      } else throw e;
+    }
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    myAddress = await signer.getAddress();
+    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+    $("connectBtn").textContent = "🔵 " + short(myAddress);
+    $("connectBtn").classList.add("ghost");
+    setStatus("Wallet connected on Base. Ready to GM! ☀️", "ok");
+    await loadChainData();
+  } catch (e) {
+    setStatus("Connection failed: " + (e.shortMessage || e.message || e), "err");
+  }
+}
+
+async function sayGm() {
+  const message = $("msgInput").value.trim().slice(0, 140);
+  if (!isDeployed) { // demo mode: simulate the experience
+    demoStreak += 1;
+    $("myStreak").textContent = demoStreak;
+    renderWeek(demoStreak);
+    demoEntries.unshift({
+      user: "0xYOU000000000000000000000000000000000000",
+      message: message || "gm ☀️", streak: demoStreak,
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+    renderWall(demoEntries);
+    $("msgInput").value = "";
+    confetti();
+    setStatus("Demo GM sent! 🎉 After deployment this will be a real onchain transaction.", "ok");
+    return;
+  }
+  if (!contract) { await connect(); if (!contract) return; }
+  try {
+    $("gmBtn").disabled = true;
+    setStatus("Confirm the transaction in your wallet…");
+    const tx = await contract.gm(message);
+    setStatus("GM sent! Waiting for confirmation on Base…");
+    await tx.wait();
+    confetti();
+    $("msgInput").value = "";
+    setStatus("GM confirmed onchain! 🎉 See you tomorrow — don't break the chain.", "ok");
+    await loadChainData();
+  } catch (e) {
+    const msg = String(e.shortMessage || e.message || e);
+    setStatus(msg.includes("AlreadyGMedToday")
+      ? "You already said GM today (UTC). Come back tomorrow! ☀️"
+      : "Transaction failed: " + msg, "err");
+    $("gmBtn").disabled = false;
+  }
+}
+
+/* ---------------- postcards (gmTo) ---------------- */
+const demoMailbox = { base: 128, jessepollak: 42, vitalikbuterin: 17 };
+let lastPostcard = null; // { handle, message, streak, dataUrl }
+
+function normalizeHandle(raw) {
+  const h = raw.trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9_]{1,15}$/.test(h) ? h : null;
+}
+function setGmToStatus(text, kind = "") {
+  const el = $("gmToStatus");
+  el.textContent = text;
+  el.className = "status " + kind;
+}
+
+/* Draw a literal postcard: cream paper, stamp corner, postmark circle
+   with date + BASE, recipient as addressee, handwritten-style message,
+   sender signature. 1200x630 (X card ratio). */
+function drawPostcard({ handle, message, streak, sender }) {
+  const cv = document.createElement("canvas");
+  cv.width = 1200; cv.height = 630;
+  const x = cv.getContext("2d");
+
+  // paper
+  const paper = x.createLinearGradient(0, 0, 1200, 630);
+  paper.addColorStop(0, "#FFF9EC"); paper.addColorStop(1, "#F3E7CE");
+  x.fillStyle = paper; x.fillRect(0, 0, 1200, 630);
+  // blue border frame
+  x.strokeStyle = "#0052FF"; x.lineWidth = 10; x.strokeRect(18, 18, 1164, 594);
+  x.strokeStyle = "rgba(0,82,255,.35)"; x.lineWidth = 2; x.strokeRect(38, 38, 1124, 554);
+  // center divider (message | address)
+  x.strokeStyle = "rgba(90,70,40,.35)"; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(640, 90); x.lineTo(640, 540); x.stroke();
+
+  // header
+  x.fillStyle = "#0052FF";
+  x.font = "900 44px 'Segoe UI', system-ui, sans-serif";
+  x.textAlign = "left";
+  x.fillText("GM POSTCARD", 70, 105);
+  x.font = "700 22px 'Segoe UI', system-ui, sans-serif";
+  x.fillStyle = "#7A6A4A";
+  x.fillText("sent on Base 🔵", 72, 140);
+
+  // message, handwritten style, wrapped
+  x.fillStyle = "#2B2B4F";
+  x.font = "italic 600 40px 'Segoe Script','Comic Sans MS',cursive";
+  const words = (message || "gm! ☀️").split(/\s+/);
+  const lines = []; let line = "";
+  for (const w of words) {
+    if (x.measureText(line + " " + w).width > 500 && line) { lines.push(line); line = w; }
+    else line = line ? line + " " + w : w;
+  }
+  if (line) lines.push(line);
+  lines.slice(0, 5).forEach((l, i) => x.fillText(l, 72, 235 + i * 56));
+
+  // sender signature
+  x.font = "italic 700 34px 'Segoe Script','Comic Sans MS',cursive";
+  x.fillStyle = "#0052FF";
+  x.fillText("— " + (sender ? short(sender) : "a friend on Base"), 72, 545);
+  if (streak) {
+    x.font = "800 24px 'Segoe UI', system-ui, sans-serif";
+    x.fillStyle = "#E86A00";
+    x.fillText("🔥 " + streak + "-day GM streak", 72, 585);
+  }
+
+  // stamp (top-right) with perforated edge
+  const sx = 990, sy = 62, sw = 140, sh = 170;
+  x.fillStyle = "#fff";
+  x.beginPath();
+  const teeth = 12, tw = sw / teeth, th = sh / teeth;
+  x.moveTo(sx, sy);
+  for (let i = 0; i < teeth; i++) x.lineTo(sx + tw * (i + .5), sy - 6), x.lineTo(sx + tw * (i + 1), sy);
+  for (let i = 0; i < teeth; i++) x.lineTo(sx + sw + 6, sy + th * (i + .5)), x.lineTo(sx + sw, sy + th * (i + 1));
+  for (let i = teeth; i > 0; i--) x.lineTo(sx + tw * (i - .5), sy + sh + 6), x.lineTo(sx + tw * (i - 1), sy + sh);
+  for (let i = teeth; i > 0; i--) x.lineTo(sx - 6, sy + th * (i - .5)), x.lineTo(sx, sy + th * (i - 1));
+  x.closePath(); x.fill();
+  const stampGrad = x.createLinearGradient(sx, sy, sx, sy + sh);
+  stampGrad.addColorStop(0, "#2E7CFF"); stampGrad.addColorStop(1, "#0052FF");
+  x.fillStyle = stampGrad; x.fillRect(sx + 10, sy + 10, sw - 20, sh - 20);
+  x.fillStyle = "#fff"; x.textAlign = "center";
+  x.font = "900 52px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("GM", sx + sw / 2, sy + 92);
+  x.font = "800 20px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("BASE", sx + sw / 2, sy + 128);
+  x.font = "700 15px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("☀️ FIRST CLASS", sx + sw / 2, sy + 152);
+
+  // postmark circle overlapping the stamp
+  const px = 945, py = 150;
+  x.save();
+  x.translate(px, py); x.rotate(-0.18);
+  x.strokeStyle = "rgba(40,40,60,.75)"; x.lineWidth = 3;
+  x.beginPath(); x.arc(0, 0, 78, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 1.6;
+  x.beginPath(); x.arc(0, 0, 64, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = "rgba(40,40,60,.85)"; x.textAlign = "center";
+  x.font = "800 21px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("BASE", 0, -22);
+  const d = new Date();
+  const dateStr = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+  x.font = "700 19px 'Segoe UI', system-ui, sans-serif";
+  x.fillText(dateStr, 0, 6);
+  x.font = "800 17px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("★ GM ★", 0, 34);
+  x.restore();
+  // wavy postmark lines
+  x.strokeStyle = "rgba(40,40,60,.5)"; x.lineWidth = 3;
+  for (let r = 0; r < 3; r++) {
+    x.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const wx = 700 + i * 4, wy = 118 + r * 26 + Math.sin(i / 5) * 6;
+      i === 0 ? x.moveTo(wx, wy) : x.lineTo(wx, wy);
+    }
+    x.stroke();
+  }
+
+  // addressee block with ruled lines
+  x.textAlign = "left";
+  x.fillStyle = "#7A6A4A";
+  x.font = "700 20px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("TO:", 690, 320);
+  x.fillStyle = "#1B1B3A";
+  x.font = "900 54px 'Segoe UI', system-ui, sans-serif";
+  x.fillText("@" + handle, 690, 385);
+  x.strokeStyle = "rgba(90,70,40,.4)"; x.lineWidth = 2;
+  [405, 465, 525].forEach((y) => { x.beginPath(); x.moveTo(690, y); x.lineTo(1120, y); x.stroke(); });
+  x.fillStyle = "#7A6A4A";
+  x.font = "italic 600 26px 'Segoe Script','Comic Sans MS',cursive";
+  x.fillText("somewhere on X, via Base 💙", 695, 452);
+  x.fillText("claim your GM →", 695, 512);
+
+  return cv.toDataURL("image/png");
+}
+
+function showPostcard(handle, message) {
+  const streak = Number($("myStreak").textContent) || 0;
+  const dataUrl = drawPostcard({ handle, message, streak, sender: myAddress });
+  lastPostcard = { handle, message, streak, dataUrl };
+  const img = $("cardPreview");
+  img.src = dataUrl;
+  img.classList.add("show");
+  $("shareRow").classList.add("show");
+}
+
+async function sendPostcard() {
+  const handle = normalizeHandle($("handleInput").value);
+  const message = $("gmToMsg").value.trim().slice(0, 140);
+  if (!handle) {
+    setGmToStatus("That doesn't look like a valid X handle (letters, numbers, _ — max 15).", "err");
+    return;
+  }
+  if (!isDeployed) { // demo mode
+    demoMailbox[handle] = (demoMailbox[handle] || 0) + 1;
+    showPostcard(handle, message);
+    confetti();
+    setGmToStatus(`Demo postcard to @${handle} sent! 📮 After deployment this is a real onchain transaction. Now share it!`, "ok");
+    return;
+  }
+  if (!contract) { await connect(); if (!contract) return; }
+  try {
+    $("gmToBtn").disabled = true;
+    setGmToStatus("Confirm the transaction in your wallet…");
+    const tx = await contract.gmTo(handle, message);
+    setGmToStatus("Postcard sent! Waiting for confirmation on Base… 📮");
+    await tx.wait();
+    showPostcard(handle, message);
+    confetti();
+    setGmToStatus(`Postcard to @${handle} is onchain! 🎉 Share it on X so they come claim their GM.`, "ok");
+  } catch (e) {
+    const msg = String(e.shortMessage || e.message || e);
+    setGmToStatus(msg.includes("AlreadyGMedThisPersonToday")
+      ? `You already sent @${handle} a postcard today. One per person per day — try again tomorrow! 📮`
+      : msg.includes("InvalidHandle")
+        ? "That X handle isn't valid (letters, numbers, _ — max 15)."
+        : "Transaction failed: " + msg, "err");
+  } finally {
+    $("gmToBtn").disabled = false;
+  }
+}
+
+function postOnX() {
+  if (!lastPostcard) return;
+  const text = `I just sent you a postcard on Base, @${lastPostcard.handle} 💙📮\n\nCome claim your GM: ${APP_LINK}`;
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+function downloadPostcard() {
+  if (!lastPostcard) return;
+  const a = document.createElement("a");
+  a.href = lastPostcard.dataUrl;
+  a.download = `gm-postcard-to-${lastPostcard.handle}.png`;
+  a.click();
+}
+
+async function checkMailbox() {
+  const handle = normalizeHandle($("lookupInput").value);
+  const out = $("lookupResult");
+  if (!handle) {
+    out.textContent = "Enter a valid X handle first (letters, numbers, _).";
+    return;
+  }
+  out.textContent = "Checking the mailbox… 📬";
+  try {
+    let count;
+    if (!isDeployed) {
+      count = demoMailbox[handle] || 0;
+    } else {
+      if (typeof ethers === "undefined") throw new Error("ethers not loaded");
+      const read = new ethers.Contract(CONTRACT_ADDRESS, ABI, new ethers.JsonRpcProvider(BASE_RPC));
+      count = Number(await read.gmsReceivedFor(handle));
+    }
+    out.innerHTML = count > 0
+      ? `📬 <b>${count}</b> GM postcard${count === 1 ? "" : "s"} waiting for <b>@${esc(handle)}</b>!`
+      : `📭 No postcards for @${esc(handle)} yet. Be the first to send one! 📮`;
+  } catch (e) {
+    out.textContent = "Could not check right now: " + (e.shortMessage || e.message || e);
+  }
+}
+
+/* ---------------- init ---------------- */
+$("connectBtn").addEventListener("click", connect);
+$("gmBtn").addEventListener("click", sayGm);
+$("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sayGm(); });
+$("gmToBtn").addEventListener("click", sendPostcard);
+$("postXBtn").addEventListener("click", postOnX);
+$("downloadCardBtn").addEventListener("click", downloadPostcard);
+$("lookupBtn").addEventListener("click", checkMailbox);
+$("lookupInput").addEventListener("keydown", (e) => { if (e.key === "Enter") checkMailbox(); });
+$("gmToMsg").addEventListener("keydown", (e) => { if (e.key === "Enter") sendPostcard(); });
+renderWeek(0);
+
+if (isDeployed) {
+  $("contractLink").innerHTML =
+    `<a href="https://basescan.org/address/${CONTRACT_ADDRESS}" target="_blank" rel="noopener">${short(CONTRACT_ADDRESS)}</a>`;
+  if (typeof ethers !== "undefined") {
+    loadChainData().catch(() => setStatus("Could not read the contract. Check the address / RPC.", "err"));
+    setInterval(() => loadChainData().catch(() => {}), 30000);
+  }
+} else {
+  document.body.classList.add("demo");
+  countUp($("statTotal"), 12847);
+  countUp($("statUsers"), 3902);
+  countUp($("statToday"), demoEntries.length);
+  $("myStreak").textContent = demoStreak;
+  renderWeek(demoStreak);
+  renderWall(demoEntries);
+  showPostcard("base", "gm! love what you're building 💙");
+  setStatus("Demo mode — press SAY GM to feel it. Real mode unlocks after deployment.");
+}
+</script>
+</body>
+</html>
