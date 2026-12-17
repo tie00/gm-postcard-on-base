@@ -595,8 +595,7 @@ function drawPostcard({ handle, message, streak, sender }) {
   // sender signature
   x.font = "italic 700 34px 'Segoe Script','Comic Sans MS',cursive";
   x.fillStyle = "#0052FF";
-  x.fillText("— " + (sender ? short(sender) : "a friend on Base"), 72, 545);
-  if (streak) {
+x.fillText("— a friend on Base", 72, 545);  if (streak) {
     x.font = "800 24px 'Segoe UI', system-ui, sans-serif";
     x.fillStyle = "#E86A00";
     x.fillText("🔥 " + streak + "-day GM streak", 72, 585);
